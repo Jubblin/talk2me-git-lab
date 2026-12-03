@@ -1,4 +1,12 @@
-import { fetchPack, installPack, validatePack, type BoardPack } from '../src/data/packs';
+import {
+  fetchListedPack,
+  fetchPack,
+  fetchPackIndex,
+  installPack,
+  validatePack,
+  validatePackIndex,
+  type BoardPack,
+} from '../src/data/packs';
 import { makeStore } from './helpers';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'unused' }));
@@ -102,5 +110,53 @@ describe('board packs', () => {
     );
     const missing = (async () => ({ ok: false, status: 404 })) as unknown as typeof fetch;
     await expect(fetchPack('https://x.test/p.json', missing)).rejects.toThrow('404');
+  });
+
+  describe('pack library', () => {
+    const entry = {
+      id: 'tiny',
+      locale: 'en-GB',
+      version: '1.0.0',
+      title: 'Tiny',
+      path: 'packs/tiny.en-GB.json',
+    };
+    const site = (files: Record<string, unknown>) =>
+      (async (url: string) => {
+        const body = files[url];
+        return body === undefined
+          ? { ok: false, status: 404 }
+          : { ok: true, status: 200, text: async () => JSON.stringify(body) };
+      }) as unknown as typeof fetch;
+
+    it('lists packs and drops entries with unsafe paths', () => {
+      const list = validatePackIndex({
+        format: 1,
+        packs: [
+          entry,
+          { ...entry, path: '../secrets.json' },
+          { ...entry, path: 'https://evil.test/x.json' },
+          'junk',
+        ],
+      });
+      expect(list).toEqual([entry]);
+      expect(() => validatePackIndex({ format: 2, packs: [] })).toThrow('format');
+    });
+
+    it('fetches the list and a listed pack from the base URL', async () => {
+      const f = site({
+        'https://c.test/index.json': { format: 1, packs: [entry] },
+        'https://c.test/packs/tiny.en-GB.json': tiny(),
+      });
+      const [first] = await fetchPackIndex('https://c.test', f);
+      expect(first).toEqual(entry);
+      await expect(fetchListedPack(first!, 'https://c.test', f)).resolves.toMatchObject({
+        id: 'tiny',
+      });
+    });
+
+    it('refuses a pack that is not the one the list described', async () => {
+      const f = site({ 'https://c.test/packs/tiny.en-GB.json': { ...tiny(), id: 'other' } });
+      await expect(fetchListedPack(entry, 'https://c.test', f)).rejects.toThrow('does not match');
+    });
   });
 });

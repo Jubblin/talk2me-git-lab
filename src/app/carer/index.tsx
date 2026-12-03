@@ -180,6 +180,7 @@ export default function CarerHome() {
           </View>
           <Button label="Create" compact onPress={addBoard} disabled={!newBoard.trim()} />
         </View>
+        <Button label="Add ready-made boards" onPress={() => router.push('/carer/packs')} />
       </Section>
 
       <Section title="Speech">

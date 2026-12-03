@@ -11,9 +11,21 @@ Supabase.
 - `assets/packs/<id>.<locale>.json`: packs bundled with the app, so first run
   works offline. `starter.en-GB.json` is the first-run vocabulary that used to
   be hard-coded in `src/data/seed.ts`.
-- Later: a public content repo published to GitHub Pages, read with
-  `fetchPack(url)`. Nothing in a pack is secret, so anonymous static reads are
-  fine.
+- [Jubblin/talk2me-content](https://github.com/Jubblin/talk2me-content): the
+  pack library. `index.json` lists the packs; each lives in `packs/`. The app
+  reads it anonymously through jsDelivr
+  (`https://cdn.jsdelivr.net/gh/Jubblin/talk2me-content@main`), which works in
+  the PWA too because jsDelivr sends CORS headers. Set `extra.packsBaseUrl` in
+  `app.json` to point somewhere else, such as a release tag. The repo must be
+  public for this to work.
+
+## Adding packs for a person
+
+Carer settings, Boards, **Add ready-made boards** lists the library. Adding a
+pack copies its boards into the current person's boards (after the ones they
+already have), then fills in pictures in the background. From then on they
+are ordinary boards: they sync through Supabase and can be edited. Nothing
+flows back to the library.
 
 ## Format
 
@@ -55,6 +67,8 @@ is untrusted input.
 
 ## Adding a pack
 
-1. Copy `starter.en-GB.json` to `<new-id>.<locale>.json` and edit it.
-2. Run `npx jest __tests__/packs.test.ts`.
-3. Open a pull request. Review covers wording, symbols and licence.
+1. Copy `packs/starter.en-GB.json` to `packs/<new-id>.<locale>.json`, edit it
+   and list it in `index.json`.
+2. Run `node scripts/validate.mjs`.
+3. Open a pull request in talk2me-content (its CI runs the same checks).
+   Merging publishes it; jsDelivr can take up to 12 hours to pick it up.

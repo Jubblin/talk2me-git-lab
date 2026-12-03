@@ -152,12 +152,7 @@ export function validatePack(input: unknown): BoardPack {
  * size-capped and validated before anything is returned.
  */
 export async function fetchPack(url: string, fetchImpl: typeof fetch = fetch): Promise<BoardPack> {
-  if (!url.startsWith('https://')) throw new Error('Packs are only fetched over https');
-  const res = await fetchImpl(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`Could not fetch pack (${res.status})`);
-  const body = await res.text();
-  if (body.length > PACK_LIMITS.bytes) throw new Error('Pack is too large');
-  return validatePack(JSON.parse(body));
+  return validatePack(JSON.parse(await fetchText(url, fetchImpl)));
 }
 
 /**
@@ -202,4 +197,72 @@ export async function installPack(
     }
   }
   return { boardIds: ordered.map((b) => ids.get(b.key)!), homeBoardId: ids.get(pack.homeBoard)! };
+}
+
+/**
+ * Where published packs are read from: the public talk2me-content repo,
+ * served by jsDelivr (CORS-enabled, so the PWA can read it). Override with
+ * `extra.packsBaseUrl` in app.json, e.g. to pin a release tag.
+ */
+export const DEFAULT_PACKS_BASE_URL = 'https://cdn.jsdelivr.net/gh/Jubblin/talk2me-content@main';
+
+export interface PackIndexEntry {
+  id: string;
+  locale: string;
+  version: string;
+  title: string;
+  description?: string;
+  /** Path of the pack file, relative to the base URL. */
+  path: string;
+}
+
+/** Check the untrusted pack list. Paths must stay inside `packs/`. */
+export function validatePackIndex(input: unknown): PackIndexEntry[] {
+  if (!isObj(input) || input.format !== PACK_FORMAT || !Array.isArray(input.packs)) {
+    throw new Error('Pack list is not in a format this app understands');
+  }
+  if (input.packs.length > 500) throw new Error('Pack list is too long');
+  return input.packs.filter(
+    (e): e is PackIndexEntry =>
+      isObj(e) &&
+      typeof e.id === 'string' &&
+      typeof e.locale === 'string' &&
+      typeof e.version === 'string' &&
+      typeof e.title === 'string' &&
+      e.title.length <= PACK_LIMITS.text &&
+      (e.description === undefined ||
+        (typeof e.description === 'string' && e.description.length <= 500)) &&
+      typeof e.path === 'string' &&
+      /^packs\/[a-z0-9-]+\.[A-Za-z0-9-]+\.json$/.test(e.path),
+  );
+}
+
+async function fetchText(url: string, fetchImpl: typeof fetch): Promise<string> {
+  if (!url.startsWith('https://')) throw new Error('Packs are only fetched over https');
+  const res = await fetchImpl(url, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`Could not fetch ${url} (${res.status})`);
+  const body = await res.text();
+  if (body.length > PACK_LIMITS.bytes) throw new Error('Download is too large');
+  return body;
+}
+
+/** The published pack list. */
+export async function fetchPackIndex(
+  baseUrl = DEFAULT_PACKS_BASE_URL,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PackIndexEntry[]> {
+  return validatePackIndex(JSON.parse(await fetchText(`${baseUrl}/index.json`, fetchImpl)));
+}
+
+/** One pack from the list, checked against what the list said it was. */
+export async function fetchListedPack(
+  entry: PackIndexEntry,
+  baseUrl = DEFAULT_PACKS_BASE_URL,
+  fetchImpl: typeof fetch = fetch,
+): Promise<BoardPack> {
+  const pack = await fetchPack(`${baseUrl}/${entry.path}`, fetchImpl);
+  if (pack.id !== entry.id || pack.locale !== entry.locale) {
+    throw new Error('Pack does not match the pack list');
+  }
+  return pack;
 }
