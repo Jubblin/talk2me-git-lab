@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "id": "starter",
+  "version": "1.0.0",
+  "locale": "en-GB",
+  "title": "Starter vocabulary",
+  "licence": "CC0-1.0",
+  "homeBoard": "home",
+  "boards": [
+    {
+      "key": "home",
+      "name": "Home",
+      "tiles": [
+        { "label": "Yes", "colour": "Pink" },
+        { "label": "No", "colour": "Pink" },
+        { "label": "Help", "colour": "Red", "speech": "I need help" },
+        { "label": "Stop", "colour": "Red" },
+        { "label": "More", "colour": "Pink", "speech": "More please" },
+        { "label": "Toilet", "colour": "Orange", "speech": "I need the toilet" },
+        { "label": "Pain", "colour": "Red", "speech": "I am in pain" },
+        { "label": "Drink", "colour": "Green", "speech": "I want a drink" },
+        { "label": "Food and drink", "colour": "Purple", "navigate": "food" },
+        { "label": "Feelings", "colour": "Purple", "navigate": "feelings" }
+      ]
+    },
+    {
+      "key": "food",
+      "name": "Food and drink",
+      "tiles": [
+        { "label": "Water", "colour": "Orange" },
+        { "label": "Juice", "colour": "Orange" },
+        { "label": "Milk", "colour": "Orange" },
+        { "label": "Tea", "colour": "Orange" },
+        { "label": "Biscuit", "colour": "Orange" },
+        { "label": "Fruit", "colour": "Orange" },
+        { "label": "Sandwich", "colour": "Orange" },
+        { "label": "Hungry", "colour": "Blue", "speech": "I am hungry" },
+        { "label": "Thirsty", "colour": "Blue", "speech": "I am thirsty" },
+        { "label": "Finished", "colour": "Pink", "speech": "I have finished" }
+      ]
+    },
+    {
+      "key": "feelings",
+      "name": "Feelings",
+      "tiles": [
+        { "label": "Happy", "colour": "Blue", "speech": "I feel happy" },
+        { "label": "Sad", "colour": "Blue", "speech": "I feel sad" },
+        { "label": "Angry", "colour": "Blue", "speech": "I feel angry" },
+        { "label": "Scared", "colour": "Blue", "speech": "I feel scared" },
+        { "label": "Tired", "colour": "Blue", "speech": "I feel tired" },
+        { "label": "Bored", "colour": "Blue", "speech": "I feel bored" },
+        { "label": "Sick", "colour": "Blue", "speech": "I feel sick" },
+        { "label": "Okay", "colour": "Blue", "speech": "I feel okay" }
+      ]
+    }
+  ]
+}
